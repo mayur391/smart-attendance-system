@@ -1,0 +1,87 @@
+{% from "_macros.html" import csrf with context %}
+{# Navigation link: highlights itself when the current page is in `endpoints` #}
+{% macro nav(endpoints, icon, label) -%}
+<a class="side-link {{ 'active' if request.endpoint in endpoints }}" href="{{ url_for(endpoints[0]) }}">
+  <i class="bi bi-{{ icon }}"></i><span>{{ label }}</span></a>
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} &middot; {{ app_name }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+{% if g.user %}
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('auth.index') }}">
+      <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+      <span><strong>{{ app_name }}</strong><small>{{ 'Teacher / Admin Portal' if g.role == 'teacher' else 'Student Portal' }}</small></span>
+    </a>
+    <nav>
+      {% if g.role == 'teacher' %}
+        <div class="nav-label">Overview</div>
+        {{ nav(['teacher.dashboard'], 'speedometer2', 'Dashboard') }}
+        <div class="nav-label">Attendance</div>
+        {{ nav(['teacher.mark_attendance'], 'check2-square', 'Mark Attendance') }}
+        {{ nav(['teacher.records'], 'calendar-check', 'Daily Records') }}
+        {{ nav(['teacher.reports'], 'file-earmark-bar-graph', 'Semester Reports') }}
+        {{ nav(['teacher.emails'], 'envelope-paper', 'Email Log') }}
+        <div class="nav-label">Manage</div>
+        {{ nav(['teacher.students', 'teacher.student_add', 'teacher.student_edit', 'teacher.student_detail'], 'people', 'Students') }}
+        {{ nav(['teacher.setup'], 'gear', 'Classes & Subjects') }}
+      {% else %}
+        <div class="nav-label">My attendance</div>
+        {{ nav(['student.dashboard'], 'speedometer2', 'Dashboard') }}
+        {{ nav(['student.attendance'], 'clock-history', 'Attendance History') }}
+        {{ nav(['student.subjects'], 'journal-check', 'Subject-wise') }}
+        {{ nav(['student.semesters'], 'file-earmark-text', 'Semester Reports') }}
+        <div class="nav-label">Account</div>
+        {{ nav(['student.profile'], 'person-circle', 'My Profile') }}
+      {% endif %}
+    </nav>
+    <div class="sidebar-foot">
+      {{ nav(['auth.change_password'], 'key', 'Change Password') }}
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        {{ csrf() }}
+        <button class="side-link w-100 border-0 bg-transparent text-start" type="submit"><i class="bi bi-box-arrow-left"></i><span>Log out</span></button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggle" type="button" aria-label="Open menu"><i class="bi bi-list"></i></button>
+      <h1>{% block page_title %}{% endblock %}</h1>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        {% if g.role == 'teacher' %}
+          <a href="{{ url_for('teacher.emails') }}" class="badge text-decoration-none d-none d-md-inline {{ 'badge-soft-warning' if demo_mode else 'badge-soft-success' }}"
+             title="{{ 'SMTP not configured: emails are only generated, not sent' if demo_mode else 'SMTP configured: emails are really sent' }}">
+            <i class="bi bi-envelope me-1"></i>Email: {{ 'Demo mode' if demo_mode else 'Live SMTP' }}</a>
+        {% endif %}
+        <div class="d-flex align-items-center gap-2">
+          <span class="avatar">{{ g.user['name'][:1]|upper }}</span>
+          <div class="lh-sm d-none d-sm-block"><div class="fw-semibold small">{{ g.user['name'] }}</div>
+            <div class="text-muted" style="font-size:.75rem">{{ 'Teacher / Admin' if g.role == 'teacher' else 'Roll No ' ~ g.user['roll_no'] }}</div></div>
+        </div>
+      </div>
+    </header>
+    <main class="content">
+      {% include "_flash.html" %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">{{ college_name }} &middot; Smart Attendance Management System</footer>
+  </div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

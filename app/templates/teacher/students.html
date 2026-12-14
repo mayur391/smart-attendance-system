@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, pct_bar, empty with context %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form class="row g-2 align-items-end" method="get">
+      <div class="col-12 col-md-5">
+        <label class="form-label small text-muted mb-1" for="q">Search by name or roll number</label>
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="e.g. Aarav or CSA001"></div>
+      </div>
+      <div class="col-7 col-md-3">
+        <label class="form-label small text-muted mb-1" for="class_id">Class</label>
+        <select class="form-select" id="class_id" name="class_id">
+          <option value="">All classes</option>
+          {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if class_id == c.id }}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-5 col-md-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Search</button>
+        {% if q or class_id %}<a class="btn btn-outline-secondary" href="{{ url_for('teacher.students') }}">Clear</a>{% endif %}
+        <a class="btn btn-outline-primary ms-md-auto" href="{{ url_for('teacher.student_add') }}"><i class="bi bi-person-plus me-1"></i>Add</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">{{ students|length }} student{{ 's' if students|length != 1 }}</div>
+  {% if students %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Roll No</th><th>Name</th><th>Class</th><th class="d-none d-lg-table-cell">Student email</th><th class="d-none d-xl-table-cell">Parent email</th><th style="min-width:160px">Attendance</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td class="fw-semibold">{{ s.roll_no }}</td>
+          <td><a class="text-decoration-none fw-semibold" href="{{ url_for('teacher.student_detail', student_id=s.id) }}">{{ s.name }}</a></td>
+          <td>{{ s.class_name }}</td>
+          <td class="d-none d-lg-table-cell small">{{ s.email }}</td>
+          <td class="d-none d-xl-table-cell small">{{ s.parent_email }}</td>
+          <td>{{ pct_bar(s.percentage, s.total) }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teacher.student_detail', student_id=s.id) }}" title="View attendance"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('teacher.student_edit', student_id=s.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form class="d-inline" method="post" action="{{ url_for('teacher.student_delete', student_id=s.id) }}"
+                  data-confirm="Delete {{ s.name }} and ALL of their attendance records? This cannot be undone.">
+              {{ csrf() }}<button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty('person-x', 'No students match your search.') }}</div>{% endif %}
+</div>
+{% endblock %}

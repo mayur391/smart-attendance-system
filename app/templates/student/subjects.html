@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pct_bar, advice_text, empty with context %}
+{% block title %}Subject-wise attendance{% endblock %}
+{% block page_title %}Subject-wise attendance{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="text-muted mb-0">Minimum required attendance: <strong>{{ threshold|pct }}%</strong></p>
+  <form method="get" class="d-flex align-items-center gap-2">
+    <label class="small text-muted" for="semester">Semester</label>
+    <select class="form-select form-select-sm" id="semester" name="semester" data-autosubmit style="width:auto">
+      {% for o in options %}<option value="{{ o.id }}" {{ 'selected' if semester_id == o.id }}>{{ o.name }}{{ ' (current)' if o.is_current }}</option>{% endfor %}
+      <option value="all" {{ 'selected' if semester_id is none }}>All semesters</option>
+    </select>
+  </form>
+</div>
+
+{% if subjects %}
+<div class="row g-3">
+  {% for s in subjects %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div><div class="fw-semibold">{{ s.name }}</div><div class="small text-muted">{{ s.code }} &middot; {{ s.semester_name }}</div></div>
+        <div class="fs-4 fw-bold {{ 't-' ~ (s.percentage|pct_class) if s.total else 'text-muted' }}">{{ (s.percentage|pct ~ '%') if s.total else '-' }}</div>
+      </div>
+      {{ pct_bar(s.percentage, s.total) }}
+      <div class="d-flex justify-content-between small text-muted mt-3">
+        <span>Conducted <strong class="text-body">{{ s.total }}</strong></span><span>Attended <strong class="text-body">{{ s.present }}</strong></span><span>Missed <strong class="text-body">{{ s.absent }}</strong></span>
+      </div>
+      {% if s.advice %}<div class="small mt-3 pt-2 border-top">{{ advice_text(s.advice) }}</div>{% endif %}
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}<div class="card"><div class="card-body">{{ empty('journal-x', 'No subjects found.') }}</div></div>{% endif %}
+
+<div class="card mt-3"><div class="card-body small text-muted">
+  Formula: <strong>Attendance % = (classes attended &divide; classes conducted) &times; 100</strong>.
+  Example: 35 attended out of 40 conducted = 87.5%.
+</div></div>
+{% endblock %}

@@ -1,0 +1,32 @@
+
+@echo off
+title Smart Attendance Management System
+
+cd /d "%~dp0"
+
+echo Starting Smart Attendance System...
+
+if not exist "venv\Scripts\activate.bat" (
+    echo Creating virtual environment...
+    python -m venv venv
+    if errorlevel 1 goto error
+
+    echo Installing required libraries...
+    venv\Scripts\python.exe -m pip install -r requirements.txt
+    if errorlevel 1 goto error
+)
+
+echo Starting website...
+call venv\Scripts\activate.bat
+
+python run.py
+
+pause
+goto end
+
+:error
+echo.
+echo Something went wrong. Check the error above.
+pause
+
+:end

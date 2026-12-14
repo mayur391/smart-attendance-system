@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ 'Edit student' if editing else 'Add student' }}{% endblock %}
+{% block page_title %}{{ 'Edit student' if editing else 'Register student' }}{% endblock %}
+
+{% block content %}
+<div class="row"><div class="col-xl-8">
+<div class="card"><div class="card-body p-4">
+  <form method="post" class="needs-validation" novalidate>
+    {{ csrf() }}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="name">Full name</label>
+        <input class="form-control" id="name" name="name" required minlength="2" maxlength="100" value="{{ student.name }}">
+        <div class="invalid-feedback">Please enter the student's name.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="roll_no">Roll number</label>
+        <input class="form-control" id="roll_no" name="roll_no" required pattern="[A-Za-z0-9][A-Za-z0-9\-_/]{1,29}" value="{{ student.roll_no }}">
+        <div class="form-text">Letters, numbers, - _ / (this is also the student's login ID).</div>
+        <div class="invalid-feedback">Enter a valid roll number (2-30 characters).</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="class_id">Class</label>
+        <select class="form-select" id="class_id" name="class_id" required>
+          <option value="">Select class</option>
+          {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if (student.class_id|string) == (c.id|string) }}>{{ c.name }}</option>{% endfor %}
+        </select>
+        {% if editing %}<div class="form-text">Changing the class does not move past attendance records.</div>{% endif %}
+        <div class="invalid-feedback">Please select a class.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="password">Password {% if editing %}<span class="text-muted fw-normal">(optional)</span>{% endif %}</label>
+        <input class="form-control" type="password" id="password" name="password" minlength="6" autocomplete="new-password" {{ '' if editing else 'required' }}>
+        <div class="form-text">{{ 'Leave blank to keep the current password.' if editing else 'At least 6 characters. The student can change it later.' }}</div>
+        <div class="invalid-feedback">Password must be at least 6 characters.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="email">Student email</label>
+        <input class="form-control" type="email" id="email" name="email" required maxlength="120" value="{{ student.email }}">
+        <div class="invalid-feedback">Enter a valid email address.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="parent_email">Parent email</label>
+        <input class="form-control" type="email" id="parent_email" name="parent_email" required maxlength="120" value="{{ student.parent_email }}">
+        <div class="invalid-feedback">Enter a valid parent email address.</div>
+      </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>{{ 'Save changes' if editing else 'Register student' }}</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('teacher.students') }}">Cancel</a>
+    </div>
+  </form>
+</div></div>
+</div></div>
+{% endblock %}

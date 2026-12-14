@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pct_bar, pct_badge, advice_text, empty with context %}
+{% block title %}Semester reports{% endblock %}
+{% block page_title %}Semester-wise reports{% endblock %}
+
+{% block content %}
+{% for g_ in groups %}
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>{{ g_.name }} {% if g_.is_current %}<span class="badge badge-soft-info ms-1">Current</span>{% endif %}
+      <span class="text-muted fw-normal small ms-1">{{ g_.start_date|fmt_date }} &ndash; {{ g_.end_date|fmt_date }}</span></span>
+    <span class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('student.semester_export', semester_id=g_.id, fmt='csv') }}"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('student.semester_export', semester_id=g_.id, fmt='pdf') }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    </span>
+  </div>
+  <div class="card-body border-bottom">
+    <div class="row text-center g-2">
+      <div class="col-3"><div class="fs-4 fw-bold">{{ g_.summary.total }}</div><div class="small text-muted">Conducted</div></div>
+      <div class="col-3"><div class="fs-4 fw-bold">{{ g_.summary.present }}</div><div class="small text-muted">Attended</div></div>
+      <div class="col-3"><div class="fs-4 fw-bold">{{ g_.summary.absent }}</div><div class="small text-muted">Absent</div></div>
+      <div class="col-3"><div class="fs-4 fw-bold">{{ pct_badge(g_.summary.percentage, g_.summary.total) }}</div><div class="small text-muted">Overall</div></div>
+    </div>
+  </div>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Code</th><th>Subject</th><th class="text-center">Conducted</th><th class="text-center">Attended</th><th class="text-center">Absent</th><th style="min-width:170px">Attendance</th></tr></thead>
+    <tbody>{% for s in g_.subjects %}
+      <tr><td>{{ s.code }}</td><td>{{ s.name }}</td><td class="text-center">{{ s.total }}</td><td class="text-center">{{ s.present }}</td><td class="text-center">{{ s.absent }}</td><td>{{ pct_bar(s.percentage, s.total) }}</td></tr>
+    {% endfor %}</tbody></table></div>
+</div>
+{% else %}
+<div class="card"><div class="card-body">{{ empty('file-earmark-x', 'No semester data is available yet.') }}</div></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty with context %}
+{% block title %}Attendance history{% endblock %}
+{% block page_title %}Attendance history{% endblock %}
+
+{% block content %}
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-6 col-lg-2"><label class="form-label small text-muted mb-1" for="semester_id">Semester</label>
+      <select class="form-select" id="semester_id" name="semester_id"><option value="">All</option>
+        {% for s in semesters %}<option value="{{ s.id }}" {{ 'selected' if f.semester_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-3"><label class="form-label small text-muted mb-1" for="subject_id">Subject</label>
+      <select class="form-select" id="subject_id" name="subject_id"><option value="">All subjects</option>
+        {% for s in subjects %}<option value="{{ s.subject_id }}" {{ 'selected' if f.subject_id == s.subject_id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="form-label small text-muted mb-1" for="status">Status</label>
+      <select class="form-select" id="status" name="status"><option value="">All</option>
+        <option value="Present" {{ 'selected' if f.status == 'Present' }}>Present</option><option value="Absent" {{ 'selected' if f.status == 'Absent' }}>Absent</option></select></div>
+    <div class="col-6 col-lg-2"><label class="form-label small text-muted mb-1" for="date_from">From</label><input class="form-control" type="date" id="date_from" name="date_from" value="{{ f.date_from }}"></div>
+    <div class="col-6 col-lg-2"><label class="form-label small text-muted mb-1" for="date_to">To</label><input class="form-control" type="date" id="date_to" name="date_to" value="{{ f.date_to }}"></div>
+    <div class="col-6 col-lg-1 d-flex gap-1"><button class="btn btn-primary flex-grow-1" type="submit" title="Apply filters"><i class="bi bi-funnel"></i></button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('student.attendance') }}" title="Clear"><i class="bi bi-x-lg"></i></a></div>
+  </form>
+</div></div>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>{{ rows|length }} record{{ 's' if rows|length != 1 }} &middot; <span class="t-success">{{ present }} present</span> &middot; <span class="t-danger">{{ absent }} absent</span></span>
+    {% if rows %}<span class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('student.attendance_export', fmt='csv', **request.args) }}"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('student.attendance_export', fmt='pdf', **request.args) }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a></span>{% endif %}
+  </div>
+  {% if rows %}
+  <div class="table-responsive" style="max-height:640px">
+    <table class="table table-hover">
+      <thead><tr><th>Date</th><th>Day</th><th>Subject</th><th>Period</th><th>Semester</th><th>Status</th></tr></thead>
+      <tbody>{% for r in rows %}
+        <tr><td>{{ r.attendance_date|fmt_date }}</td><td class="text-muted small">{{ r.attendance_date|weekday }}</td><td>{{ r.subject_name }} <span class="text-muted small">({{ r.subject_code }})</span></td>
+          <td>{{ r.period }}</td><td>{{ r.semester_name }}</td><td>{{ status_badge(r.status) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty('clock-history', 'No attendance records match these filters.') }}</div>{% endif %}
+</div>
+{% endblock %}

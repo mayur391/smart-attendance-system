@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, empty with context %}
+{% block title %}Classes & subjects{% endblock %}
+{% block page_title %}Classes, semesters &amp; subjects{% endblock %}
+
+{% block content %}
+<p class="text-muted">Set these up first: attendance is marked per <strong>class</strong> and <strong>subject</strong>, and every subject belongs to one <strong>semester</strong>.</p>
+
+<div class="row g-3 mb-3">
+  {# ---------------- classes ---------------- #}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Classes</div>
+      <div class="card-body border-bottom">
+        <form method="post" action="{{ url_for('teacher.class_add') }}" class="row g-2 needs-validation" novalidate>
+          {{ csrf() }}
+          <div class="col-5"><input class="form-control" name="name" placeholder="Class name (CSE-C)" required maxlength="40"></div>
+          <div class="col-5"><input class="form-control" name="department" placeholder="Department" maxlength="80"></div>
+          <div class="col-2"><button class="btn btn-primary w-100" type="submit" title="Add class"><i class="bi bi-plus-lg"></i></button></div>
+        </form>
+      </div>
+      <div class="table-responsive"><table class="table">
+        <thead><tr><th>Class</th><th>Department</th><th class="text-center">Students</th><th class="text-center">Subjects</th><th></th></tr></thead>
+        <tbody>
+        {% for c in classes %}
+          <tr><td class="fw-semibold">{{ c.name }}</td><td class="small">{{ c.department }}</td><td class="text-center">{{ c.students }}</td><td class="text-center">{{ c.subjects }}</td>
+            <td class="text-end"><form method="post" action="{{ url_for('teacher.class_delete', class_id=c.id) }}" data-confirm="Delete class {{ c.name }}?">{{ csrf() }}
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button></form></td></tr>
+        {% else %}<tr><td colspan="5">{{ empty('building', 'No classes yet.') }}</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+
+  {# ---------------- semesters ---------------- #}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Semesters</div>
+      <div class="card-body border-bottom">
+        <form method="post" action="{{ url_for('teacher.semester_add') }}" class="row g-2 needs-validation" novalidate>
+          {{ csrf() }}
+          <div class="col-12 col-md-4"><input class="form-control" name="name" placeholder="Semester 6" required maxlength="40"></div>
+          <div class="col-6 col-md-3"><input class="form-control" type="date" name="start_date" required title="Start date"></div>
+          <div class="col-6 col-md-3"><input class="form-control" type="date" name="end_date" required title="End date"></div>
+          <div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg"></i></button></div>
+          <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_current" id="is_current"><label class="form-check-label small" for="is_current">Make this the current semester</label></div></div>
+        </form>
+      </div>
+      <div class="table-responsive"><table class="table">
+        <thead><tr><th>Semester</th><th>Duration</th><th></th><th></th></tr></thead>
+        <tbody>
+        {% for s in semesters %}
+          <tr><td class="fw-semibold">{{ s.name }} {% if s.is_current %}<span class="badge badge-soft-info">Current</span>{% endif %}</td>
+            <td class="small">{{ s.start_date|fmt_date }} &ndash; {{ s.end_date|fmt_date }}</td>
+            <td>{% if not s.is_current %}<form method="post" action="{{ url_for('teacher.semester_current', semester_id=s.id) }}">{{ csrf() }}<button class="btn btn-sm btn-outline-primary" type="submit">Set current</button></form>{% endif %}</td>
+            <td class="text-end"><form method="post" action="{{ url_for('teacher.semester_delete', semester_id=s.id) }}" data-confirm="Delete {{ s.name }}?">{{ csrf() }}
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button></form></td></tr>
+        {% else %}<tr><td colspan="4">{{ empty('calendar', 'No semesters yet.') }}</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+</div>
+
+{# ---------------- subjects ---------------- #}
+<div class="card">
+  <div class="card-header">Subjects</div>
+  <div class="card-body border-bottom">
+    <form method="post" action="{{ url_for('teacher.subject_add') }}" class="row g-2 needs-validation" novalidate>
+      {{ csrf() }}
+      <div class="col-6 col-md-2"><input class="form-control" name="code" placeholder="Code (CS506)" required maxlength="20"></div>
+      <div class="col-6 col-md-3"><input class="form-control" name="name" placeholder="Subject name" required minlength="2" maxlength="80"></div>
+      <div class="col-6 col-md-2"><select class="form-select" name="class_id" required><option value="">Class</option>{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-3"><select class="form-select" name="semester_id" required><option value="">Semester</option>{% for s in semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg me-1"></i>Add subject</button></div>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Code</th><th>Subject</th><th>Class</th><th>Semester</th><th></th></tr></thead>
+    <tbody>
+    {% for s in subjects %}
+      <tr><td class="fw-semibold">{{ s.code }}</td><td>{{ s.name }}</td><td>{{ s.class_name }}</td><td>{{ s.semester_name }}</td>
+        <td class="text-end"><form method="post" action="{{ url_for('teacher.subject_delete', subject_id=s.id) }}" data-confirm="Delete subject {{ s.code }}?">{{ csrf() }}
+          <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button></form></td></tr>
+    {% else %}<tr><td colspan="5">{{ empty('journal', 'No subjects yet.') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="card-body small text-muted border-top">A class, semester or subject that still has students or attendance records cannot be deleted &mdash; this protects your data.</div>
+</div>
+{% endblock %}

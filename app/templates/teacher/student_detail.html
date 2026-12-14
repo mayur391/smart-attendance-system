@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat_card, pct_bar, pct_badge, status_badge, advice_text, empty with context %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block page_title %}Student attendance{% endblock %}
+
+{% block content %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-3 align-items-center">
+  <span class="avatar" style="width:56px;height:56px;font-size:1.3rem">{{ student.name[:1]|upper }}</span>
+  <div class="me-auto">
+    <h2 class="h4 mb-1">{{ student.name }}</h2>
+    <div class="text-muted small">Roll No <strong>{{ student.roll_no }}</strong> &middot; Class <strong>{{ student.class_name }}</strong></div>
+    <div class="text-muted small"><i class="bi bi-envelope me-1"></i>{{ student.email }} &nbsp; <i class="bi bi-people me-1"></i>{{ student.parent_email }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('teacher.student_export', student_id=student.id, fmt='csv') }}"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('teacher.student_export', student_id=student.id, fmt='pdf') }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('teacher.student_edit', student_id=student.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+  </div>
+</div></div>
+
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
+  <div class="col">{{ stat_card('percent', overall.percentage|pct_class if overall.total else 'slate', (overall.percentage|pct ~ '%') if overall.total else '-', 'Overall attendance') }}</div>
+  <div class="col">{{ stat_card('journal-bookmark', 'slate', overall.total, 'Classes conducted') }}</div>
+  <div class="col">{{ stat_card('person-check', 'green', overall.present, 'Classes attended') }}</div>
+  <div class="col">{{ stat_card('person-x', 'rose', overall.absent, 'Classes missed') }}</div>
+</div>
+
+{% for g_ in groups %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>{{ g_.name }} {% if g_.is_current %}<span class="badge badge-soft-info ms-1">Current</span>{% endif %}</span>
+    <span class="d-flex align-items-center gap-2">{{ pct_badge(g_.summary.percentage, g_.summary.total) }}<span class="small text-muted fw-normal">{{ g_.summary.present }}/{{ g_.summary.total }} classes</span></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th>Code</th><th>Subject</th><th class="text-center">Conducted</th><th class="text-center">Attended</th><th class="text-center">Absent</th><th style="min-width:170px">Attendance</th><th class="d-none d-lg-table-cell">What next?</th></tr></thead>
+      <tbody>
+      {% for s in g_.subjects %}
+        <tr><td>{{ s.code }}</td><td>{{ s.name }}</td><td class="text-center">{{ s.total }}</td><td class="text-center">{{ s.present }}</td><td class="text-center">{{ s.absent }}</td>
+          <td>{{ pct_bar(s.percentage, s.total) }}</td><td class="d-none d-lg-table-cell small">{{ advice_text(s.advice) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card mb-3"><div class="card-body">{{ empty('journal-x', 'No subjects or attendance for this student yet.') }}</div></div>
+{% endfor %}
+
+<div class="card">
+  <div class="card-header">Attendance history <span class="text-muted fw-normal">(latest {{ history|length }})</span></div>
+  {% if history %}
+  <div class="table-responsive" style="max-height:420px">
+    <table class="table table-sm">
+      <thead><tr><th>Date</th><th>Period</th><th>Subject</th><th>Semester</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+        <tr><td>{{ h.attendance_date|fmt_date }}</td><td>{{ h.period }}</td><td>{{ h.subject_name }}</td><td>{{ h.semester_name }}</td><td>{{ status_badge(h.status) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty('clock-history', 'No attendance marked yet.') }}</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{# Reusable pieces. Import with:  {% from "_macros.html" import csrf, stat_card with context %} #}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{# A coloured number card. tone: teal | blue | amber | rose | green | slate #}
+{% macro stat_card(icon, tone, value, label, sub='') %}
+<div class="card stat-card">
+  <div class="stat-icon tone-{{ tone }}"><i class="bi bi-{{ icon }}"></i></div>
+  <div class="min-w-0">
+    <div class="stat-value">{{ value }}</div>
+    <div class="stat-label">{{ label }}</div>
+    {% if sub %}<div class="stat-label">{{ sub }}</div>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{# Percentage with a small progress bar (shows a dash if no classes were held) #}
+{% macro pct_bar(value, total=1) %}
+{% if total %}
+<div class="d-flex align-items-center gap-2">
+  <div class="pct-bar flex-grow-1"><span class="{{ value|pct_class }}" style="width: {{ [value, 100]|min }}%"></span></div>
+  <strong class="small t-{{ value|pct_class }}" style="min-width:3.2rem;text-align:right">{{ value|pct }}%</strong>
+</div>
+{% else %}<span class="text-muted">&mdash;</span>{% endif %}
+{% endmacro %}
+
+{% macro pct_badge(value, total=1) %}
+{% if total %}<span class="badge badge-soft-{{ value|pct_class }}">{{ value|pct }}%</span>{% else %}<span class="text-muted">&mdash;</span>{% endif %}
+{% endmacro %}
+
+{% macro status_badge(status) %}
+<span class="badge {{ 'badge-soft-success' if status == 'Present' else 'badge-soft-danger' }}">
+  <i class="bi bi-{{ 'check-circle' if status == 'Present' else 'x-circle' }} me-1"></i>{{ status }}</span>
+{% endmacro %}
+
+{# Hint such as "Attend the next 4 classes to reach 75%" #}
+{% macro advice_text(advice) %}
+{% if advice %}
+  {% if advice.kind == 'need' %}<span class="t-danger"><i class="bi bi-exclamation-triangle me-1"></i>Attend the next {{ advice.count }} class{{ 'es' if advice.count != 1 }} in a row to reach {{ threshold|pct }}%</span>
+  {% elif advice.count == 0 %}<span class="t-warning"><i class="bi bi-exclamation-circle me-1"></i>At the limit: missing the next class drops you below {{ threshold|pct }}%</span>
+  {% else %}<span class="t-success"><i class="bi bi-shield-check me-1"></i>Safe: can miss up to {{ advice.count }} more class{{ 'es' if advice.count != 1 }}</span>{% endif %}
+{% endif %}
+{% endmacro %}
+
+{% macro empty(icon, text) %}
+<div class="empty-state"><i class="bi bi-{{ icon }}"></i>{{ text }}</div>
+{% endmacro %}

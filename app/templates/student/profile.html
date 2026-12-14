@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pct_badge with context %}
+{% block title %}My profile{% endblock %}
+{% block page_title %}My profile{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card"><div class="card-body text-center p-4">
+      <span class="avatar mx-auto mb-3" style="width:84px;height:84px;font-size:2rem">{{ me.name[:1]|upper }}</span>
+      <h2 class="h4 mb-1">{{ me.name }}</h2>
+      <div class="text-muted">Roll No {{ me.roll_no }}</div>
+      <hr>
+      <div class="d-flex justify-content-around">
+        <div><div class="fs-4 fw-bold">{{ summary.total }}</div><div class="small text-muted">Conducted</div></div>
+        <div><div class="fs-4 fw-bold">{{ summary.present }}</div><div class="small text-muted">Attended</div></div>
+        <div><div class="fs-4 fw-bold">{{ pct_badge(summary.percentage, summary.total) }}</div><div class="small text-muted">Overall</div></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header">Details</div>
+      <div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-4">Full name</dt><dd class="col-sm-8">{{ me.name }}</dd>
+        <dt class="col-sm-4">Roll number</dt><dd class="col-sm-8">{{ me.roll_no }}</dd>
+        <dt class="col-sm-4">Class</dt><dd class="col-sm-8">{{ me.class_name }}</dd>
+        <dt class="col-sm-4">Department</dt><dd class="col-sm-8">{{ me.department or '-' }}</dd>
+        <dt class="col-sm-4">Student email</dt><dd class="col-sm-8">{{ me.email }}</dd>
+        <dt class="col-sm-4">Parent email</dt><dd class="col-sm-8">{{ me.parent_email }}</dd>
+        <dt class="col-sm-4">Registered on</dt><dd class="col-sm-8 mb-0">{{ me.created_at|fmt_datetime }}</dd>
+      </dl></div>
+      <div class="card-body border-top small text-muted">To change your name, class or email, please contact your teacher. You can change your password from the sidebar.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

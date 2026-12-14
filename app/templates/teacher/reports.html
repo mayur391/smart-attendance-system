@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, pct_badge, empty with context %}
+{% block title %}Semester reports{% endblock %}
+{% block page_title %}Semester reports{% endblock %}
+
+{% block content %}
+{% if not class_row or not semester_row %}
+  <div class="card"><div class="card-body">{{ empty('gear', 'Add at least one class and one semester under "Classes & Subjects" first.') }}</div></div>
+{% else %}
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1" for="class_id">Class</label>
+      <select class="form-select" id="class_id" name="class_id" data-autosubmit>
+        {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if c.id == class_row.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1" for="semester_id">Semester</label>
+      <select class="form-select" id="semester_id" name="semester_id" data-autosubmit>
+        {% for s in semesters %}<option value="{{ s.id }}" {{ 'selected' if s.id == semester_row.id }}>{{ s.name }}{{ ' (current)' if s.is_current }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
+      <a class="btn btn-outline-secondary" href="{{ url_for('teacher.reports_export', fmt='csv', class_id=class_row.id, semester_id=semester_row.id) }}"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('teacher.reports_export', fmt='pdf', class_id=class_row.id, semester_id=semester_row.id) }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    </div>
+  </form>
+</div></div>
+
+<div class="alert {{ 'alert-warning' if demo_mode else 'alert-success' }} d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <i class="bi bi-envelope-paper me-1"></i>
+    {% if demo_mode %}<strong>Email demo mode.</strong> SMTP is not configured, so reports are generated and saved in the <a href="{{ url_for('teacher.emails') }}">Email Log</a> but not actually sent.
+    {% else %}<strong>Live email.</strong> Reports are sent to each student's and parent's registered address.{% endif %}
+  </div>
+  {% if report.students %}
+  <form method="post" action="{{ url_for('teacher.reports_send') }}"
+        data-confirm="{{ 'Generate' if demo_mode else 'Send' }} {{ semester_row.name }} attendance reports for all {{ report.students|length }} students of {{ class_row.name }} (and their parents)?">
+    {{ csrf() }}<input type="hidden" name="class_id" value="{{ class_row.id }}"><input type="hidden" name="semester_id" value="{{ semester_row.id }}">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>{{ 'Generate' if demo_mode else 'Send' }} reports to everyone</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">{{ class_row.name }} &middot; {{ semester_row.name }}
+    <span class="text-muted fw-normal small">({{ semester_row.start_date|fmt_date }} &ndash; {{ semester_row.end_date|fmt_date }})</span></div>
+  {% if report.students and report.subjects %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr>
+        <th>Roll No</th><th>Student</th>
+        {% for s in report.subjects %}<th class="text-center" title="{{ s.name }}">{{ s.code }}</th>{% endfor %}
+        <th class="text-center">Conducted</th><th class="text-center">Attended</th><th class="text-center">Absent</th><th class="text-center">Overall</th><th class="text-end">Email</th>
+      </tr></thead>
+      <tbody>
+      {% for st in report.students %}
+        <tr class="{{ 'table-danger' if st.low }}">
+          <td class="fw-semibold">{{ st.roll_no }}</td>
+          <td><a class="text-decoration-none" href="{{ url_for('teacher.student_detail', student_id=st.id) }}">{{ st.name }}</a></td>
+          {% for s in report.subjects %}{% set x = st.subjects[s.id] %}<td class="text-center">{{ pct_badge(x.percentage, x.total) }}</td>{% endfor %}
+          <td class="text-center">{{ st.total }}</td><td class="text-center">{{ st.present }}</td><td class="text-center">{{ st.absent }}</td>
+          <td class="text-center">{{ pct_badge(st.percentage, st.total) }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('teacher.reports_send') }}" data-confirm="{{ 'Generate' if demo_mode else 'Send' }} the report for {{ st.name }} and their parent?">
+              {{ csrf() }}<input type="hidden" name="class_id" value="{{ class_row.id }}"><input type="hidden" name="semester_id" value="{{ semester_row.id }}"><input type="hidden" name="student_id" value="{{ st.id }}">
+              <button class="btn btn-sm btn-outline-primary" type="submit" title="{{ st.email }} / {{ st.parent_email }}"><i class="bi bi-envelope"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body small text-muted border-top">
+    <span class="badge badge-soft-success">&ge; {{ threshold|pct }}%</span> good &nbsp;
+    <span class="badge badge-soft-warning">{{ (threshold - 10)|pct }}&ndash;{{ threshold|pct }}%</span> warning &nbsp;
+    <span class="badge badge-soft-danger">below {{ (threshold - 10)|pct }}%</span> critical. Rows highlighted in red are below the minimum.
+    {% for s in report.subjects %}<span class="ms-2">{{ s.code }} = {{ s.name }}</span>{% endfor %}
+  </div>
+  {% elif not report.subjects %}<div class="card-body">{{ empty('journal-x', 'No subjects are set up for this class in this semester. Add them under "Classes & Subjects".') }}</div>
+  {% else %}<div class="card-body">{{ empty('people', 'This class has no students.') }}</div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

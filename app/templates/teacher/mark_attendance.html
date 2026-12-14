@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, empty with context %}
+{% block title %}Mark attendance{% endblock %}
+{% block page_title %}Mark attendance{% endblock %}
+
+{% block content %}
+{# ---------- Step 1: choose class, subject, date and period ---------- #}
+<div class="card mb-3">
+  <div class="card-header"><span class="badge bg-primary me-2">1</span>Select class, subject and date</div>
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end needs-validation" novalidate>
+      <div class="col-6 col-lg-3">
+        <label class="form-label" for="classSelect">Class</label>
+        <select class="form-select" id="classSelect" name="class_id" required>
+          <option value="">Select class</option>
+          {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if class_id == c.id }}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-4">
+        <label class="form-label" for="subjectSelect">Subject</label>
+        <select class="form-select" id="subjectSelect" name="subject_id" required data-selected="{{ subject_id or '' }}">
+          <option value="">Select a class first</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="date">Date</label>
+        <input class="form-control" type="date" id="date" name="date" value="{{ day }}" max="{{ today }}" required>
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="form-label" for="period" title="Use a different number if the same subject meets more than once on a day">Period</label>
+        <input class="form-control" type="number" id="period" name="period" value="{{ period }}" min="1" max="10" required>
+      </div>
+      <div class="col-12 col-lg-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-people me-1"></i>Load students</button></div>
+    </form>
+  </div>
+</div>
+
+{# ---------- Step 2: mark each student ---------- #}
+{% if subject %}
+<form method="post" id="attendanceForm" action="{{ url_for('teacher.mark_attendance') }}">
+  {{ csrf() }}
+  <input type="hidden" name="class_id" value="{{ class_id }}">
+  <input type="hidden" name="subject_id" value="{{ subject_id }}">
+  <input type="hidden" name="date" value="{{ day }}">
+  <input type="hidden" name="period" value="{{ period }}">
+
+  <div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><span class="badge bg-primary me-2">2</span>{{ subject.name }} <span class="text-muted fw-normal">&middot; {{ day|fmt_date }} &middot; Period {{ period }}</span></span>
+      <span class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-success" type="button" id="markAllPresent"><i class="bi bi-check-all me-1"></i>All present</button>
+        <button class="btn btn-sm btn-outline-danger" type="button" id="markAllAbsent"><i class="bi bi-x-lg me-1"></i>All absent</button>
+      </span>
+    </div>
+
+    {% if existing %}
+    <div class="alert alert-info rounded-0 border-0 border-bottom mb-0 py-2 small">
+      <i class="bi bi-pencil-square me-1"></i><strong>Editing saved attendance.</strong> This session was already recorded &mdash; saving again updates it (no duplicates are created).
+    </div>
+    {% endif %}
+
+    {% if roster %}
+      {% for st in roster %}
+      {% set current = existing.get(st.id, 'Present') %}
+      <div class="mark-row">
+        <div><div class="fw-semibold">{{ st.name }}</div><div class="small text-muted">{{ st.roll_no }}</div></div>
+        <div class="btn-group mark-toggle" role="group" aria-label="Attendance for {{ st.name }}">
+          <input type="radio" class="btn-check" name="status_{{ st.id }}" id="p{{ st.id }}" value="Present" {{ 'checked' if current == 'Present' }} required>
+          <label class="btn btn-outline-success" for="p{{ st.id }}">Present</label>
+          <input type="radio" class="btn-check" name="status_{{ st.id }}" id="a{{ st.id }}" value="Absent" {{ 'checked' if current == 'Absent' }}>
+          <label class="btn btn-outline-danger" for="a{{ st.id }}">Absent</label>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="mark-bar">
+        <div><span class="badge badge-soft-success fs-6 me-1">Present <span id="presentCount">0</span></span>
+             <span class="badge badge-soft-danger fs-6">Absent <span id="absentCount">0</span></span></div>
+        <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-save me-1"></i>Save attendance</button>
+      </div>
+    {% else %}
+      <div class="card-body">{{ empty('people', 'This class has no students yet.') }}</div>
+    {% endif %}
+  </div>
+</form>
+{% else %}
+<div class="card"><div class="card-body">{{ empty('hand-index-thumb', 'Choose a class and subject above, then click "Load students".') }}</div></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>window.SUBJECTS = {{ subjects|tojson }};</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, pct_bar, status_badge, empty with context %}
+{% block title %}Daily records{% endblock %}
+{% block page_title %}Daily attendance records{% endblock %}
+
+{% block content %}
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1" for="date">Date</label>
+      <input class="form-control" type="date" id="date" name="date" value="{{ f.date or '' }}" max="{{ today }}"></div>
+    <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1" for="class_id">Class</label>
+      <select class="form-select" id="class_id" name="class_id"><option value="">All classes</option>
+        {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if f.class_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-3"><label class="form-label small text-muted mb-1" for="subject_id">Subject</label>
+      <select class="form-select" id="subject_id" name="subject_id"><option value="">All subjects</option>
+        {% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if f.subject_id == s.id }}>{{ s.code }} - {{ s.name }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('teacher.records', date='') }}">All dates</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('teacher.records') }}">Today</a>
+    </div>
+  </form>
+</div></div>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>{{ sessions|length }} session{{ 's' if sessions|length != 1 }} {% if f.date %}on {{ f.date|fmt_date }}{% else %}(all dates){% endif %}</span>
+    {% if sessions %}
+    <span class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teacher.records_export', fmt='csv', date=f.date or '', class_id=f.class_id, subject_id=f.subject_id) }}"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teacher.records_export', fmt='pdf', date=f.date or '', class_id=f.class_id, subject_id=f.subject_id) }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    </span>
+    {% endif %}
+  </div>
+  {% if sessions %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Date</th><th>Class</th><th>Subject</th><th>Period</th><th class="text-center">Present</th><th class="text-center">Absent</th><th style="min-width:150px">Attendance</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in sessions %}
+        <tr>
+          <td>{{ s.attendance_date|fmt_date }}</td><td>{{ s.class_name }}</td>
+          <td>{{ s.subject_name }} <span class="text-muted small">({{ s.subject_code }})</span></td><td>{{ s.period }}</td>
+          <td class="text-center">{{ s.present }}</td><td class="text-center">{{ s.total - s.present }}</td>
+          <td>{{ pct_bar(s.percentage, s.total) }}</td>
+          <td class="text-end text-nowrap">
+            {% if s.students %}<button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#d{{ loop.index }}"><i class="bi bi-list-ul"></i> Details</button>{% endif %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('teacher.mark_attendance', class_id=s.class_id, subject_id=s.subject_id, date=s.attendance_date, period=s.period) }}"><i class="bi bi-pencil-square"></i> Edit</a>
+            <form class="d-inline" method="post" action="{{ url_for('teacher.session_delete') }}"
+                  data-confirm="Delete this whole session ({{ s.subject_name }}, {{ s.attendance_date|fmt_date }}, period {{ s.period }})? All {{ s.total }} student records will be removed.">
+              {{ csrf() }}
+              <input type="hidden" name="subject_id" value="{{ s.subject_id }}"><input type="hidden" name="date" value="{{ s.attendance_date }}"><input type="hidden" name="period" value="{{ s.period }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% if s.students %}
+        <tr class="collapse" id="d{{ loop.index }}"><td colspan="8" class="bg-light">
+          <div class="row g-2">
+            {% for st in s.students %}
+            <div class="col-6 col-md-4 col-xl-3"><div class="d-flex justify-content-between align-items-center bg-white border rounded px-2 py-1">
+              <span class="small"><strong>{{ st.roll_no }}</strong> {{ st.name }}</span>{{ status_badge(st.status) }}</div></div>
+            {% endfor %}
+          </div>
+        </td></tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if limit_hit %}<div class="card-body small text-muted">Showing the latest 200 sessions. Use the filters to narrow down.</div>{% endif %}
+  {% else %}<div class="card-body">{{ empty('calendar-x', 'No attendance sessions match these filters.') }}</div>{% endif %}
+</div>
+{% endblock %}

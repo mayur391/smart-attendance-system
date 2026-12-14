@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Email preview{% endblock %}
+{% block page_title %}Email preview{% endblock %}
+
+{% block content %}
+<a class="btn btn-sm btn-outline-secondary mb-3" href="{{ url_for('teacher.emails') }}"><i class="bi bi-arrow-left me-1"></i>Back to log</a>
+<div class="card mb-3"><div class="card-body">
+  <dl class="row mb-0 small">
+    <dt class="col-sm-2">To</dt><dd class="col-sm-10">{{ mail.recipient }} <span class="badge badge-soft-secondary">{{ mail.recipient_type }}</span></dd>
+    <dt class="col-sm-2">Subject</dt><dd class="col-sm-10">{{ mail.subject }}</dd>
+    <dt class="col-sm-2">Created</dt><dd class="col-sm-10">{{ mail.created_at|fmt_datetime }}</dd>
+    <dt class="col-sm-2">Status</dt><dd class="col-sm-10 mb-0">
+      <span class="badge {{ {'sent': 'badge-soft-success', 'demo': 'badge-soft-warning', 'failed': 'badge-soft-danger'}[mail.status] }}">{{ mail.status }}</span>
+      {% if mail.status == 'demo' %}<span class="text-muted ms-1">Not sent &mdash; SMTP is not configured.</span>{% endif %}
+      {% if mail.error %}<span class="text-danger ms-1">{{ mail.error }}</span>{% endif %}
+    </dd>
+  </dl>
+</div></div>
+
+<ul class="nav nav-tabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabHtml" type="button">Formatted</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabText" type="button">Plain text</button></li>
+</ul>
+<div class="tab-content pt-3">
+  <div class="tab-pane fade show active" id="tabHtml">
+    {# sandboxed iframe: the email HTML cannot run scripts or touch this page #}
+    <iframe class="iframe-mail" sandbox srcdoc="{{ mail.body_html }}" title="Email preview"></iframe>
+  </div>
+  <div class="tab-pane fade" id="tabText"><div class="card"><div class="card-body"><pre class="mb-0" style="white-space:pre-wrap;font-family:inherit">{{ mail.body_text }}</pre></div></div></div>
+</div>
+{% endblock %}

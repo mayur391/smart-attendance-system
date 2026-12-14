@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat_card, pct_badge, pct_bar, empty with context %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a class="btn btn-primary" href="{{ url_for('teacher.mark_attendance') }}"><i class="bi bi-check2-square me-1"></i>Mark attendance</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('teacher.student_add') }}"><i class="bi bi-person-plus me-1"></i>Add student</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('teacher.reports') }}"><i class="bi bi-file-earmark-bar-graph me-1"></i>Semester reports</a>
+</div>
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+  <div class="col">{{ stat_card('people', 'blue', total_students, 'Registered students', total_classes ~ ' classes') }}</div>
+  <div class="col">{{ stat_card('journal-bookmark', 'slate', sessions, 'Classes conducted', 'sessions recorded') }}</div>
+  <div class="col">{{ stat_card('graph-up-arrow', overall.percentage|pct_class, (overall.percentage|pct) ~ '%', 'Overall attendance', overall.present ~ ' of ' ~ overall.total ~ ' marks') }}</div>
+  <div class="col">{{ stat_card('person-check', 'green', today.present, 'Present today', today.sessions ~ ' session(s) today') }}</div>
+  <div class="col">{{ stat_card('person-x', 'rose', today.absent, 'Absent today') }}</div>
+  <div class="col">{{ stat_card('calendar2-day', 'amber', (today.percentage|pct) ~ '%' if today.total else '-', "Today's attendance") }}</div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">Attendance % by subject <span class="text-muted fw-normal">(current semester)</span></div>
+      <div class="card-body">
+        {% if subject_chart.labels %}<div class="chart-box"><canvas id="subjectChart"></canvas></div>
+        {% else %}{{ empty('bar-chart', 'No attendance recorded in the current semester yet.') }}{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Today's summary</div>
+      <div class="card-body">
+        {% if today.total %}
+          <div class="chart-box sm"><canvas id="todayChart"></canvas></div>
+          <p class="text-center text-muted small mt-3 mb-0">{{ today.present }} present &middot; {{ today.absent }} absent &middot; {{ today.percentage|pct }}% attendance</p>
+        {% else %}
+          {{ empty('calendar-x', 'No attendance has been marked today.') }}
+          <div class="text-center"><a class="btn btn-sm btn-primary" href="{{ url_for('teacher.mark_attendance') }}">Mark now</a></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Attendance trend <span class="text-muted fw-normal">(last 10 days with classes)</span></div>
+      <div class="card-body">
+        {% if trend.labels %}<div class="chart-box sm"><canvas id="trendChart"></canvas></div>
+        {% else %}{{ empty('graph-up', 'Not enough data yet.') }}{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Below {{ threshold|pct }}% attendance</span>
+        {% if low_count %}<span class="badge badge-soft-danger">{{ low_count }} student{{ 's' if low_count != 1 }}</span>{% endif %}
+      </div>
+      {% if low_students %}
+      <div class="list-group list-group-flush">
+        {% for s in low_students %}
+        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ url_for('teacher.student_detail', student_id=s.id) }}">
+          <div><div class="fw-semibold">{{ s.name }}</div><div class="small text-muted">{{ s.roll_no }} &middot; {{ s.class_name }}</div></div>
+          {{ pct_badge(s.percentage) }}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}<div class="card-body">{{ empty('emoji-smile', 'Everyone is above the minimum. Great!') }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Recent attendance records</span>
+    <a class="small" href="{{ url_for('teacher.records', date='') }}">View all</a>
+  </div>
+  {% if recent %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Date</th><th>Class</th><th>Subject</th><th>Period</th><th class="text-center">Present</th><th class="text-center">Absent</th><th style="min-width:150px">Attendance</th><th></th></tr></thead>
+      <tbody>
+      {% for r in recent %}
+        <tr>
+          <td>{{ r.attendance_date|fmt_date }}</td>
+          <td>{{ r.class_name }}</td>
+          <td>{{ r.subject_name }} <span class="text-muted small">({{ r.subject_code }})</span></td>
+          <td>{{ r.period }}</td>
+          <td class="text-center">{{ r.present }}</td>
+          <td class="text-center">{{ r.total - r.present }}</td>
+          <td>{{ pct_bar((r.present * 100 / r.total)|round(2), r.total) }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('teacher.mark_attendance', class_id=r.class_id, subject_id=r.subject_id, date=r.attendance_date, period=r.period) }}"><i class="bi bi-pencil-square"></i> Edit</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty('inbox', 'No attendance records yet. Mark your first class!') }}</div>{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  renderSubjectBar("subjectChart", {{ subject_chart.labels|tojson }}, {{ subject_chart['values']|tojson }}, {{ threshold|tojson }}, {{ subject_chart.full|tojson }});
+  renderDoughnut("todayChart", {{ today.present|tojson }}, {{ today.absent|tojson }});
+  renderTrend("trendChart", {{ trend.labels|tojson }}, {{ trend['values']|tojson }}, {{ threshold|tojson }});
+</script>
+{% endblock %}

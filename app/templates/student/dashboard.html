@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat_card, pct_bar, pct_badge, status_badge, advice_text, empty with context %}
+{% block title %}My dashboard{% endblock %}
+{% block page_title %}My attendance{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="h4 mb-0">Hello, {{ me.name.split()[0] }} 👋</h2><div class="text-muted small">{{ me.class_name }} &middot; Roll No {{ me.roll_no }}</div></div>
+  <form method="get" class="d-flex align-items-center gap-2">
+    <label class="small text-muted" for="semester">Showing</label>
+    <select class="form-select form-select-sm" id="semester" name="semester" data-autosubmit style="width:auto">
+      {% for o in options %}<option value="{{ o.id }}" {{ 'selected' if semester_id == o.id }}>{{ o.name }}{{ ' (current)' if o.is_current }}</option>{% endfor %}
+      <option value="all" {{ 'selected' if semester_id is none }}>All semesters</option>
+    </select>
+  </form>
+</div>
+
+{% if summary.total and summary.percentage < threshold %}
+<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Low attendance.</strong>
+  Your overall attendance is {{ summary.percentage|pct }}%, below the required {{ threshold|pct }}%. Check the subject-wise table to see where to catch up.</div>
+{% endif %}
+
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
+  <div class="col">{{ stat_card('percent', summary.percentage|pct_class if summary.total else 'slate', (summary.percentage|pct ~ '%') if summary.total else '-', 'Overall attendance', 'Minimum ' ~ (threshold|pct) ~ '%') }}</div>
+  <div class="col">{{ stat_card('journal-bookmark', 'slate', summary.total, 'Classes conducted') }}</div>
+  <div class="col">{{ stat_card('person-check', 'green', summary.present, 'Classes attended') }}</div>
+  <div class="col">{{ stat_card('person-x', 'rose', summary.absent, 'Classes missed') }}</div>
+</div>
+
+{% if summary.total %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header">Subject-wise attendance</div>
+    <div class="card-body"><div class="chart-box"><canvas id="subjectChart"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Present vs absent</div>
+    <div class="card-body"><div class="chart-box"><canvas id="doughnutChart"></canvas></div></div></div></div>
+</div>
+{% if trend.labels|length > 1 %}
+<div class="card mb-3"><div class="card-header">Monthly attendance trend</div>
+  <div class="card-body"><div class="chart-box sm"><canvas id="trendChart"></canvas></div></div></div>
+{% endif %}
+{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between"><span>Subjects</span><a class="small" href="{{ url_for('student.subjects', semester='all' if semester_id is none else semester_id) }}">Details</a></div>
+  {% if subjects %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Subject</th><th class="text-center">Conducted</th><th class="text-center">Attended</th><th style="min-width:170px">Attendance</th><th class="d-none d-md-table-cell">What next?</th></tr></thead>
+    <tbody>{% for s in subjects %}
+      <tr><td>{{ s.name }} <span class="text-muted small">({{ s.code }})</span></td><td class="text-center">{{ s.total }}</td><td class="text-center">{{ s.present }}</td>
+        <td>{{ pct_bar(s.percentage, s.total) }}</td><td class="d-none d-md-table-cell small">{{ advice_text(s.advice) }}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<div class="card-body">{{ empty('journal-x', 'No subjects have been assigned to you yet.') }}</div>{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between"><span>Recent attendance</span><a class="small" href="{{ url_for('student.attendance') }}">Full history</a></div>
+  {% if recent %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Date</th><th>Subject</th><th>Period</th><th>Status</th></tr></thead>
+    <tbody>{% for r in recent %}<tr><td>{{ r.attendance_date|fmt_date }}</td><td>{{ r.subject_name }}</td><td>{{ r.period }}</td><td>{{ status_badge(r.status) }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="card-body">{{ empty('clock-history', 'No attendance has been marked for you yet.') }}</div>{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if summary.total %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  renderSubjectBar("subjectChart", {{ chart.labels|tojson }}, {{ chart['values']|tojson }}, {{ threshold|tojson }}, {{ chart.full|tojson }});
+  renderDoughnut("doughnutChart", {{ summary.present|tojson }}, {{ summary.absent|tojson }});
+  renderTrend("trendChart", {{ trend.labels|tojson }}, {{ trend['values']|tojson }}, {{ threshold|tojson }});
+</script>
+{% endif %}
+{% endblock %}
